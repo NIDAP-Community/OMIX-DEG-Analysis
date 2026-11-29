@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Import canonical DEG 1.1.1, retaining donor correlation in contrast refits
+  that include numeric covariates. Code Ocean validation remains pending.
+
 - Synchronize the scientific export to canonical DEG 1.1.0/interface 3.
   Blank contrasts now use guarded inference; expose whole-matrix and released
   normalization, blocked pairing, and numeric covariates. Code Ocean validation

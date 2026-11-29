@@ -8,8 +8,8 @@ from pathlib import Path
 
 
 source_record = Path("OMIX_MODULE_SOURCE.md").read_text()
-expected_commit = "66696fce40055f14853e0daf23e3d2a58e6421cf"
-expected_hash = "24d47dd2a86b03d01fc3fe635eb5e7c30c8d3603f6815b5d2756bdd011bf7846"
+expected_commit = "7850a66a4ad7f9758a72adf9a5932014de39f766"
+expected_hash = "dfdabb83d38e3a41a6f1398668a6a27e9161fd1cb589c2c019246809ac25bc29"
 managed_path = Path("code/functions/OMIX_DEG_Analysis.R")
 
 commit_match = re.search(
@@ -17,7 +17,7 @@ commit_match = re.search(
 )
 assert commit_match, "Canonical source reference is missing"
 assert commit_match.group(1) == expected_commit
-assert "**Canonical module version:** `1.1.0`" in source_record
+assert "**Canonical module version:** `1.1.1`" in source_record
 assert "**Canonical interface version:** `3`" in source_record
 
 managed_files = sorted(
