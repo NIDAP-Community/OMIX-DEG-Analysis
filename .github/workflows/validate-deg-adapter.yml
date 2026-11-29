@@ -1,0 +1,35 @@
+name: Validate DEG adapter
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  r-tests:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/nidap-community/omix-r-statistics@sha256:1325722877fec5167d171aa766ddf7bbfd056e4999bf40fd8c1eabee495da667
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test input discovery
+        run: Rscript tests/test-adapter-inputs.R
+      - name: Test adapter CLI
+        run: Rscript tests/test-adapter-cli.R
+      - name: Test scientific models
+        run: Rscript tests/test-omix-deg-analysis.R
+      - name: Test donor blocking with numeric covariates
+        run: Rscript tests/test-donor-numeric-cli.R
+
+  contract-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check App Panel and source provenance
+        run: |
+          python3 tests/test-app-panel.py
+          python3 tests/test-source-parity.py
