@@ -3,13 +3,13 @@
 	"named_parameters": true,
 	"general": {
 		"title": "OMIX DEG Analysis",
-		"instructions": "Choose the analysis mode that matches the matrix: raw integer counts, Harmony-corrected donor means, or SCTransform donor means. Raw counts use edgeR/limma-voom. The two declared continuous-expression modes use direct limma without count normalization or voom. Do not interchange these inputs.\n\nFor a combined pseudobulk result, attach the folder containing its matrix, Pseudobulk_Sample_Metadata.csv, and Pseudobulk_Manifest.dcf; leave the file selectors blank. The adapter discovers the bundle and validates its matrix type against Analysis Mode. Advanced users can select the manifest explicitly. Ordinary tables and raw-count MOO input remain supported.\n\nThe default column names are GeneName, Sample, Group, and Batch. For paired or repeated measurements, set Donor / Patient Column. Do not use technical batch as a donor. Mode-aware Auto settings preserve the raw-count defaults and disable count-only processing for continuous-expression modes."
+		"instructions": "Choose the analysis mode that matches the matrix: raw integer counts or RSEM expected counts, Harmony-corrected donor means, or SCTransform donor means. Raw counts use edgeR/limma-voom. The two declared continuous-expression modes use direct limma without count normalization or voom. Do not interchange these inputs.\n\nFor a combined pseudobulk result, attach the folder containing its matrix, Pseudobulk_Sample_Metadata.csv, and Pseudobulk_Manifest.dcf; leave the file selectors blank. The adapter discovers the bundle and validates its matrix type against Analysis Mode. Advanced users can select the manifest explicitly. Ordinary tables and raw-count MOO input remain supported.\n\nThe default column names are GeneName, Sample, Group, and Batch. For paired or repeated measurements, set Donor / Patient Column. Do not use technical batch as a donor. Mode-aware Auto settings preserve the raw-count defaults and disable count-only processing for continuous-expression modes."
 	},
 	"datasets": [
 		{
 			"id": "6478f7be-ec52-4eb8-b360-6d1766bebea1",
 			"name": "DEG input data (matrix + metadata)",
-			"description": "Attach one raw-count table and metadata pair, one complete pseudobulk result bundle, or one compatible MOO. A pseudobulk bundle contains Pseudobulk_Manifest.dcf, Pseudobulk_Sample_Metadata.csv, and exactly one mode-specific matrix. Leave file selectors blank for automatic bundle discovery. Raw-count tables must be integer-like; Harmony and SCT donor means must use their matching Analysis Mode."
+			"description": "Attach one raw-count table and metadata pair, one complete pseudobulk result bundle, or one compatible MOO. Raw-count tables may contain integer counts or fractional RSEM expected counts; normalized expression is not valid in raw-count mode. Harmony and SCT donor means must use their matching Analysis Mode."
 		}
 	],
 	"categories": [
@@ -148,11 +148,10 @@
 			"category": "design",
 			"name": "Contrasts",
 			"param_name": "contrasts",
-			"description": "Comma-separated numerator-denominator comparisons, for example B-A or Treatment.Responder-Control.Responder.",
+			"description": "Optional numerator-minus-denominator comparisons, for example B-A. Blank infers the second sorted group minus the first only when exactly two groups each have at least two samples; otherwise an explicit contrast is required.",
 			"type": "text",
 			"value_type": "string",
-			"default_value": "B-A",
-			"required": true
+			"default_value": ""
 		},
 		{
 			"id": "covariate_columns",
@@ -178,7 +177,7 @@
 			"category": "design",
 			"name": "Donor / Patient Column (Optional)",
 			"param_name": "donor_variable_column",
-			"description": "Set for genuine repeated-measures designs. The model uses duplicateCorrelation and rejects unaggregated donor-by-group technical replicates.",
+			"description": "Set for genuine repeated-measures designs. The default uses duplicateCorrelation; raw-count mode also supports a blocked design. Unaggregated donor-by-group technical replicates are rejected.",
 			"type": "text",
 			"value_type": "string"
 		},
@@ -187,7 +186,7 @@
 			"category": "processing",
 			"name": "Apply Design-Aware Low-Expression Filtering",
 			"param_name": "filter_low_expression",
-			"description": "Auto enables design-aware edgeR filtering for raw_counts and disables it for Harmony/SCT donor means.",
+			"description": "Auto enables design-aware edgeR filtering for ordinary raw counts, and disables it for supplied normalization factors, whole-matrix normalization, and continuous-expression modes.",
 			"type": "list",
 			"value_type": "string",
 			"default_value": "auto",
@@ -279,7 +278,14 @@
 				"true",
 				"false"
 			]
-		}
+		},
+		{"id":"normalization_factors","category":"advanced","name":"Released Normalization Factors (Optional)","param_name":"normalization_factors","description":"Raw counts only: select a table of sample IDs, library sizes, and TMM factors. Factors must match the count column sums; comparison filtering must be off and duplicate IDs summed.","type":"file","value_type":"string"},
+		{"id":"normalization_scope","category":"advanced","name":"Normalization Scope","param_name":"normalization_scope","description":"Choose selected samples or calculate factors over all sample columns of the supplied count matrix before selecting the comparison. Raw counts only.","type":"list","value_type":"string","default_value":"selected_samples","extra_data":["selected_samples","supplied_matrix"]},
+		{"id":"low_count_filter","category":"advanced","name":"Whole-Matrix Low-Count Filter","param_name":"low_count_filter","description":"For supplied_matrix, choose cpm for unfiltered counts or none for counts filtered upstream.","type":"list","value_type":"string","default_value":"cpm","extra_data":["cpm","none"]},
+		{"id":"whole_matrix_cpm_threshold","category":"advanced","name":"Whole-Matrix CPM Threshold","param_name":"whole_matrix_cpm_threshold","description":"Keep genes with CPM strictly above this value in the minimum number of samples.","type":"text","value_type":"number","default_value":"0.1"},
+		{"id":"whole_matrix_min_samples","category":"advanced","name":"Whole-Matrix Minimum Samples","param_name":"whole_matrix_min_samples","description":"Minimum whole number of whole-matrix samples above the CPM threshold.","type":"text","value_type":"number","default_value":"3","minimum":1},
+		{"id":"paired_design","category":"advanced","name":"Paired Design","param_name":"paired_design","description":"For raw counts with a donor column, choose duplicate correlation or a fixed-effect blocked design.","type":"list","value_type":"string","default_value":"duplicate_correlation","extra_data":["duplicate_correlation","blocked"]},
+		{"id":"numeric_covariate_columns","category":"advanced","name":"Numeric Covariates","param_name":"numeric_covariate_columns","description":"Comma-separated covariate columns also listed under Additional Fixed Covariates; model them as centred and scaled numeric values. Raw counts only.","type":"text","value_type":"string","default_value":""}
 	],
 	"results": [
 		{

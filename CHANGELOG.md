@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Synchronize the scientific export to canonical DEG 1.1.0/interface 3.
+  Blank contrasts now use guarded inference; expose whole-matrix and released
+  normalization, blocked pairing, and numeric covariates. Code Ocean validation
+  and adapter release remain pending.
+
 - Synchronize the byte-identical managed scientific export with canonical OMIX
   DEG Analysis `0.4.2`, interface version `2`, at commit
   `11bda7fb2cbfd94c0641f864d1c3a49a678f5af1`.
