@@ -142,5 +142,58 @@ stopifnot(
   )
 )
 
+whole_output <- file.path(root, "whole-matrix-results")
+whole_log <- suppressWarnings(system2(
+  command = file.path(R.home("bin"), "Rscript"),
+  args = c(file.path("code", "main.R"), "--counts", counts_path,
+           "--metadata", metadata_path, "--normalization_scope", "supplied_matrix",
+           "--low_count_filter", "none", "--write_normalization_diagnostics", "false",
+           "--output_dir", whole_output), stdout = TRUE, stderr = TRUE
+))
+whole_status <- attr(whole_log, "status")
+if (!is.null(whole_status) && whole_status != 0L) stop(paste(whole_log, collapse = "\n"))
+whole_summary <- readLines(file.path(whole_output, "run_summary.txt"))
+stopifnot(any(whole_summary == "requested contrasts: <blank>"),
+          any(whole_summary == "resolved contrasts: B-A"),
+          any(whole_summary == "contrast source: inferred"),
+          any(whole_summary == "normalization scope: supplied_matrix"),
+          any(grepl("no filter: counts declared pre-filtered", whole_summary, fixed = TRUE)))
+
+factors_path <- file.path(root, "factors.csv")
+factors <- edgeR::calcNormFactors(edgeR::DGEList(counts = counts))
+utils::write.csv(data.frame(Sample = colnames(counts),
+                            library_size = factors$samples$lib.size,
+                            norm_factor = factors$samples$norm.factors), factors_path, row.names = FALSE)
+factors_output <- file.path(root, "factors-results")
+factors_log <- suppressWarnings(system2(
+  command = file.path(R.home("bin"), "Rscript"),
+  args = c(file.path("code", "main.R"), "--counts", counts_path,
+           "--metadata", metadata_path, "--normalization_factors", factors_path,
+           "--write_normalization_diagnostics", "false", "--output_dir", factors_output),
+  stdout = TRUE, stderr = TRUE
+))
+factors_status <- attr(factors_log, "status")
+if (!is.null(factors_status) && factors_status != 0L) stop(paste(factors_log, collapse = "\n"))
+whole_result <- utils::read.csv(file.path(whole_output, "DEG_Analysis.csv"), check.names = FALSE)
+factors_result <- utils::read.csv(file.path(factors_output, "DEG_Analysis.csv"), check.names = FALSE)
+stopifnot(isTRUE(all.equal(whole_result, factors_result, tolerance = 1e-10)))
+
+canonical_cli <- Sys.getenv("OMIX_CANONICAL_DEG_CLI", unset = "")
+if (nzchar(canonical_cli)) {
+  canonical_output <- file.path(root, "canonical-results")
+  canonical_log <- suppressWarnings(system2(
+    command = file.path(R.home("bin"), "Rscript"),
+    args = c(canonical_cli, "--counts", counts_path, "--metadata", metadata_path,
+             "--normalization_scope", "supplied_matrix", "--low_count_filter", "none",
+             "--write_normalization_diagnostics", "false", "--output_dir", canonical_output),
+    stdout = TRUE, stderr = TRUE
+  ))
+  canonical_status <- attr(canonical_log, "status")
+  if (!is.null(canonical_status) && canonical_status != 0L) stop(paste(canonical_log, collapse = "\n"))
+  canonical_result <- utils::read.csv(file.path(canonical_output, "DEG_Analysis.csv"), check.names = FALSE)
+  stopifnot(isTRUE(all.equal(whole_result, canonical_result, tolerance = 1e-10)))
+  message("Canonical and adapter whole-matrix DEG tables agree")
+}
+
 unlink(root, recursive = TRUE)
 message("OMIX DEG adapter CLI passed three-mode bundle and automatic batch-selection tests")

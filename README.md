@@ -24,7 +24,7 @@ groups using one of three explicit matrix contracts:
 
 | Analysis mode | Valid matrix | Model |
 | --- | --- | --- |
-| `raw_counts` | Raw or pre-filtered integer-like bulk/summed-pseudobulk counts | Design-aware filtering, edgeR normalization, and limma-voom |
+| `raw_counts` | Raw or pre-filtered integer counts or fractional RSEM expected counts | Design-aware filtering, edgeR normalization, and limma-voom |
 | `harmony_mean_expression` | Declared log2-scale Harmony-corrected cell-type × donor means | Direct limma; no TMM, voom, or second batch correction |
 | `sct_mean_expression` | Log2-scale SCT donor means written from Seurat `SCT/data` | Direct limma; no TMM or voom |
 
@@ -41,8 +41,9 @@ continuous-expression mode.
    input.
 3. Set **Biological Group Column(s)** to the metadata column defining the
    groups to compare, for example `Group`.
-4. Set **Contrasts** as `test-reference`; for example, `B-A` compares group B
-   with group A.
+4. Set **Contrasts** as `test-reference`, for example `B-A`. If blank, a
+   comparison is inferred only for two groups with at least two samples each;
+   direction is second minus first in sorted group order.
 5. Keep processing controls on **Auto** unless the selected mode and study
    design justify an explicit override.
 6. Run the analysis and review `DEG_Analysis.csv`, `Sample_Metadata.csv`, and
@@ -116,7 +117,7 @@ Matrix and metadata tables may be CSV, TSV, TXT, or tabular RDS files.
 - The first column contains feature identifiers; the default name is
   `GeneName`.
 - Each remaining column represents one donor/sample. Values must be
-  integer-like counts for `raw_counts`, declared log2 Harmony-corrected means
+  integer counts or fractional RSEM expected counts for `raw_counts`, declared log2 Harmony-corrected means
   for `harmony_mean_expression`, or log2 SCT donor means for
   `sct_mean_expression`.
 - Column names must match the sample IDs in the metadata table.
@@ -141,6 +142,9 @@ Write each contrast as `test-reference`:
 - `B-A` tests B relative to A.
 - `Treatment-Control` tests Treatment relative to Control.
 - Separate multiple contrasts with commas.
+
+The blank default infers a comparison only with exactly two adequately
+replicated groups. Specify a contrast explicitly to control direction.
 
 The sign of `logFC` follows this order: a positive value for `B-A` means higher
 expression in B than in A.
@@ -172,6 +176,14 @@ applied to continuous expression.
 | Adjusted expression block | Batch/donor-adjusted when requested | Supplied expression returned unchanged |
 
 ### Raw-count normalization
+
+Advanced controls support normalization across all samples in the supplied
+matrix, or a selected released table of library sizes and TMM factors. These
+options require summed duplicate counts and disable comparison-specific
+low-expression filtering. Whole-matrix mode requires declaring whether counts
+are unfiltered (`cpm`) or already filtered (`none`). A blocked paired design
+and numeric covariates are also available for raw counts. See the canonical
+schema for constraints and examples.
 
 The mode-aware default method, **TMM**, is suitable for most bulk RNA-seq studies. It
 adjusts for library-size and compositional differences before limma-voom
@@ -237,8 +249,8 @@ In `raw_counts`, OMIX uses design-aware filtering and edgeR's TMM normalization
 before limma-voom modelling with empirical-Bayes moderation. Voom trend
 smoothing is fixed at span `0.5` with adaptive span disabled. In the two
 continuous-expression modes it fits limma directly to declared donor means and
-does not repeat count normalization. Repeated measures use the donor-aware
-`duplicateCorrelation` path.
+does not repeat count normalization. Repeated measures default to the donor-aware
+`duplicateCorrelation` path; raw counts also support a blocked design.
 
 - Robinson MD, Oshlack A. A scaling normalization method for differential
   expression analysis of RNA-seq data. *Genome Biology* 2010;11:R25.

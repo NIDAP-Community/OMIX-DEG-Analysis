@@ -55,7 +55,7 @@ option_list <- list(
   make_option("--sample_names_column", type = "character", default = "Sample", help = "Metadata sample-ID column [default: %default]"),
   make_option("--samples_to_include", type = "character", default = "", help = "Optional comma-separated sample IDs"),
   make_option("--contrast_variable_columns", type = "character", default = "Group", help = "One or two comma-separated biological group columns [default: %default]"),
-  make_option("--contrasts", type = "character", default = "B-A", help = "Comma-separated numerator-denominator contrasts [default: %default]"),
+  make_option("--contrasts", type = "character", default = "", help = "Optional numerator-minus-denominator contrasts; blank infers only with two adequately replicated groups"),
   make_option("--covariate_columns", type = "character", default = "", help = "Optional comma-separated fixed covariates"),
   make_option("--batch_effect_columns", type = "character", default = "auto", help = "auto uses Batch for raw_counts only when metadata contains it; otherwise supply blank or comma-separated technical batch columns [default: %default]"),
   make_option("--donor_variable_column", type = "character", default = "", help = "Optional donor/patient column for repeated measures"),
@@ -65,6 +65,13 @@ option_list <- list(
   make_option("--normalization_method", type = "character", default = "auto", help = "Mode-aware normalization profile [default: %default]"),
   make_option("--write_normalization_diagnostics", type = "character", default = "auto", help = "auto, true, or false [default: %default]"),
   make_option("--summarization_method", type = "character", default = "auto", help = "auto, sum, mean, or max [default: %default]"),
+  make_option("--normalization_factors", type = "character", default = "", help = "Optional table of released library sizes and TMM factors"),
+  make_option("--normalization_scope", type = "character", default = "selected_samples", help = "selected_samples or supplied_matrix"),
+  make_option("--low_count_filter", type = "character", default = "cpm", help = "Whole-matrix filter: cpm or none"),
+  make_option("--whole_matrix_cpm_threshold", type = "double", default = 0.1, help = "Whole-matrix CPM threshold"),
+  make_option("--whole_matrix_min_samples", type = "integer", default = 3L, help = "Minimum whole-matrix sample count"),
+  make_option("--paired_design", type = "character", default = "duplicate_correlation", help = "duplicate_correlation or blocked"),
+  make_option("--numeric_covariate_columns", type = "character", default = "", help = "Covariates to model as numeric"),
   make_option("--output_dir", type = "character", default = "", help = "Output directory; defaults to /results in Code Ocean")
 )
 
@@ -165,6 +172,13 @@ normalization_diagnostics <- if (
   as_auto_logical(opt$write_normalization_diagnostics, "write_normalization_diagnostics")
 }
 
+normalization_factors <- NULL
+if (nzchar(opt$normalization_factors)) {
+  if (!file.exists(opt$normalization_factors)) stop("Normalization factors file not found: ", opt$normalization_factors)
+  normalization_factors <- read_tabular_input(opt$normalization_factors)
+  input_summary <- c(input_summary, paste("normalization factors:", opt$normalization_factors))
+}
+
 results <- omix_deg_analysis(
   Dataset = counts,
   Metadata_Table = metadata,
@@ -189,7 +203,14 @@ results <- omix_deg_analysis(
     opt$remove_donor_effect_for_downstream,
     "remove_donor_effect_for_downstream"
   ),
-  summarization_method = opt$summarization_method
+  summarization_method = opt$summarization_method,
+  normalization_factors = normalization_factors,
+  normalization_scope = tolower(trimws(opt$normalization_scope)),
+  low_count_filter = tolower(trimws(opt$low_count_filter)),
+  whole_matrix_cpm_threshold = opt$whole_matrix_cpm_threshold,
+  whole_matrix_min_samples = opt$whole_matrix_min_samples,
+  paired_design = tolower(trimws(opt$paired_design)),
+  numeric_covariate_columns = split_csv(opt$numeric_covariate_columns)
 )
 
 utils::write.csv(results, file.path(output_dir, "DEG_Analysis.csv"), row.names = FALSE, na = "")
@@ -215,7 +236,18 @@ writeLines(c(
   paste("analysis mode:", run_summary$analysis_mode),
   paste("input matrix type:", run_summary$input_matrix_type),
   paste("model type:", run_summary$model_type),
+  paste("requested contrasts:", if (length(run_summary$requested_contrasts)) paste(run_summary$requested_contrasts, collapse = ",") else "<blank>"),
+  paste("resolved contrasts:", paste(run_summary$resolved_contrasts, collapse = ",")),
+  paste("contrast source:", run_summary$contrast_source),
+  paste("group label mapping:", paste0(names(run_summary$group_label_mapping), "=", unname(run_summary$group_label_mapping), collapse = ",")),
+  paste("group replicate counts:", paste0(names(run_summary$group_replicate_counts), "=", as.integer(run_summary$group_replicate_counts), collapse = ",")),
+  paste("variance model:", if (identical(run_summary$analysis_mode, "raw_counts")) "voom precision weights plus ebayes" else run_summary$variance_model),
   paste("normalization profile:", run_summary$normalization_method),
+  paste("normalization factor source:", run_summary$normalization_factor_source),
+  paste("normalization scope:", run_summary$normalization_scope),
+  paste("whole-matrix normalization:", if (is.null(run_summary$whole_matrix_normalization)) "not used" else with(run_summary$whole_matrix_normalization, paste0(samples, " samples; genes ", genes_kept, " of ", genes_before_filtering, " kept (", if (identical(low_count_filter, "none")) "no filter: counts declared pre-filtered" else paste0("CPM > ", cpm_threshold, " in >= ", min_samples, " samples"), ")"))),
+  paste("paired design:", run_summary$paired_design),
+  paste("numeric covariates:", if (length(run_summary$numeric_covariates)) paste(run_summary$numeric_covariates, collapse = ", ") else "none"),
   paste("library-size normalization:", run_summary$library_size_normalization),
   paste("voom-scale normalization:", run_summary$voom_scale_normalization),
   paste(

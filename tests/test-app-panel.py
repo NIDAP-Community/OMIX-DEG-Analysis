@@ -34,6 +34,13 @@ expected_order = [
     "remove_donor_effect_for_downstream",
     "summarization_method",
     "write_normalization_diagnostics",
+    "normalization_factors",
+    "normalization_scope",
+    "low_count_filter",
+    "whole_matrix_cpm_threshold",
+    "whole_matrix_min_samples",
+    "paired_design",
+    "numeric_covariate_columns",
 ]
 assert names == expected_order, (names, expected_order)
 
@@ -54,6 +61,7 @@ assert cli_defaults["counts"] == ""
 assert cli_defaults["metadata"] == ""
 assert cli_defaults["pseudobulk_manifest"] == ""
 assert cli_defaults["moo"] == ""
+assert cli_defaults["contrasts"] == ""
 
 by_name = {parameter["param_name"]: parameter for parameter in parameters}
 expected_defaults = {
@@ -66,6 +74,10 @@ expected_defaults = {
     "normalization_method": "auto",
     "write_normalization_diagnostics": "auto",
     "summarization_method": "auto",
+    "contrasts": "",
+    "normalization_scope": "selected_samples",
+    "low_count_filter": "cpm",
+    "paired_design": "duplicate_correlation",
 }
 for name, expected in expected_defaults.items():
     assert by_name[name].get("default_value") == expected, (name, by_name[name].get("default_value"))
@@ -80,7 +92,7 @@ assert by_name["normalization_method"]["extra_data"][:2] == ["auto", "None"]
 assert by_name["pseudobulk_manifest"]["category"] == "advanced"
 assert "only when that metadata column exists" in by_name["batch_effect_columns"]["description"]
 
-file_controls = {"counts", "metadata", "pseudobulk_manifest", "moo"}
+file_controls = {"counts", "metadata", "pseudobulk_manifest", "moo", "normalization_factors"}
 assert all(by_name[name]["type"] == "file" for name in file_controls)
 auto_boolean_controls = {
     "filter_low_expression",
