@@ -154,7 +154,7 @@ expression in B than in A.
 - **Additional Fixed Covariates**: metadata columns to include in the model,
   such as sex or a prespecified clinical variable.
 - **Technical Batch Column(s)**: for raw counts, `Auto` models `Batch` only
-  when that metadata column exists; otherwise it uses no batch term. An
+  when it varies among selected samples; otherwise it uses no batch term. An
   explicitly named missing batch column remains an error. Harmony input
   forbids a second batch correction. For SCT means, put an unhandled technical
   batch in **Additional Fixed Covariates** instead.

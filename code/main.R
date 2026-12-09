@@ -57,7 +57,7 @@ option_list <- list(
   make_option("--contrast_variable_columns", type = "character", default = "Group", help = "One or two comma-separated biological group columns [default: %default]"),
   make_option("--contrasts", type = "character", default = "", help = "Optional numerator-minus-denominator contrasts; blank infers only with two adequately replicated groups"),
   make_option("--covariate_columns", type = "character", default = "", help = "Optional comma-separated fixed covariates"),
-  make_option("--batch_effect_columns", type = "character", default = "auto", help = "auto uses Batch for raw_counts only when metadata contains it; otherwise supply blank or comma-separated technical batch columns [default: %default]"),
+  make_option("--batch_effect_columns", type = "character", default = "auto", help = "auto uses Batch for raw_counts when it varies among selected samples; otherwise supply blank or comma-separated technical batch columns [default: %default]"),
   make_option("--donor_variable_column", type = "character", default = "", help = "Optional donor/patient column for repeated measures"),
   make_option("--filter_low_expression", type = "character", default = "auto", help = "auto, true, or false [default: %default]"),
   make_option("--return_batch_corrected_values", type = "character", default = "auto", help = "auto, true, or false [default: %default]"),
@@ -159,7 +159,10 @@ if (!nzchar(output_dir)) {
 dir.create(output_dir, recursive = TRUE, showWarnings = FALSE)
 
 batch_effect_columns <- if (identical(tolower(trimws(opt$batch_effect_columns)), "auto")) {
-  .omix_deg_auto_batch_effect_columns(metadata, analysis_mode)
+  .omix_deg_auto_batch_effect_columns(
+    metadata[metadata[[opt$sample_names_column]] %in% selected_samples, , drop = FALSE],
+    analysis_mode
+  )
 } else {
   split_csv(opt$batch_effect_columns)
 }
@@ -276,3 +279,6 @@ writeLines(c(
   paste("adjusted columns:", paste(run_summary$adjusted_columns, collapse = ", "))
 ), file.path(output_dir, "run_summary.txt"))
 message("Wrote results to ", normalizePath(output_dir, mustWork = TRUE))
+# Persist individual R warnings in the Code Ocean run log for review.
+run_warnings <- warnings()
+if (!is.null(run_warnings)) print(run_warnings)
