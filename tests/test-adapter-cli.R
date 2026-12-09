@@ -130,6 +130,23 @@ stopifnot(
   ))))
 )
 
+# Constant automatic batch terms, including a different batch only in unused
+# metadata, must produce the same results as an absent Batch column.
+metadata_one_batch <- transform(metadata, Batch = "Run1")
+metadata_one_batch <- rbind(metadata_one_batch, data.frame(Sample = "unused", Group = "A", Batch = "Run2"))
+utils::write.csv(metadata_one_batch, metadata_path, row.names = FALSE)
+one_batch_output <- file.path(root, "one-batch-results")
+one_batch_log <- run_raw_without_batch(one_batch_output)
+one_batch_status <- attr(one_batch_log, "status")
+stopifnot(
+  is.null(one_batch_status) || identical(one_batch_status, 0L),
+  identical(
+    utils::read.csv(file.path(one_batch_output, "DEG_Analysis.csv"), check.names = FALSE),
+    utils::read.csv(file.path(auto_output, "DEG_Analysis.csv"), check.names = FALSE)
+  )
+)
+utils::write.csv(metadata_without_batch, metadata_path, row.names = FALSE)
+
 explicit_output <- file.path(root, "explicit-missing-batch-results")
 explicit_log <- run_raw_without_batch(explicit_output, "Batch")
 explicit_status <- attr(explicit_log, "status")
