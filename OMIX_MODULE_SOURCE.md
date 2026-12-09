@@ -53,15 +53,15 @@ present under `code/functions/`.
 
 | Field | Recorded value |
 | --- | --- |
-| Adapter version | Current released version: `0.1.3`; next version **Pending** an explicit release decision and platform validation. |
-| Adapter release tag | Current release: [`v0.1.3`](https://github.com/NIDAP-Community/OMIX-DEG-Analysis/tree/v0.1.3); updated adapter tag **Pending**. |
-| Platform release | Canonical-1.1.2/interface-3 Code Ocean validation **Pending**. Historical v0.1.3 validation succeeded on 2026-09-04; a published release ID was not recorded. |
+| Adapter version | Current adapter Git tag: `v0.1.3`; adapter version `0.2.0` is approved, with its Git tag **Pending** the remaining release gates. |
+| Adapter release tag | Current release: [`v0.1.3`](https://github.com/NIDAP-Community/OMIX-DEG-Analysis/tree/v0.1.3); `v0.2.0` **Pending**; intended target is adapter source `8a625fec1202a804b315de2bd8b36e331cc36b3d`. |
+| Platform release | [Code Ocean release 8.0](https://poc-nci.codeocean.io/capsule/1dc6ff2b-e79a-4f7a-958f-8b835fce259d/tree/v8), published 2026-12-09 from adapter source `8a625fec1202a804b315de2bd8b36e331cc36b3d`. Historical v0.1.3 validation succeeded on 2026-09-04; its platform release ID was not recorded. |
 | Canonical runtime profile | `r-statistics`, as declared by the canonical module. |
 | Published OMIX runtime | Tag `ghcr.io/nidap-community/omix-r-statistics:r4.4.3-bioconductor3.20-v1`; immutable public identity `ghcr.io/nidap-community/omix-r-statistics@sha256:1325722877fec5167d171aa766ddf7bbfd056e4999bf40fd8c1eabee495da667`. |
 | Adapter-selected base image | `codeocean/omix-r-statistics:r4.4.3-bioconductor3.20-v1` from `.codeocean/environment.json`; the readable profile and tag align with the published OMIX runtime, but the Code Ocean environment's own digest is **Pending Code Ocean resolution** and is not inferred from GHCR. |
 | Runtime build evidence | [Starter Environments run 32928780557](https://github.com/NIDAP-Community/OMIX/actions/runs/32928780557) built, verified, inventoried, and published the public `r-statistics` image; [GHCR version 1172700304](https://github.com/orgs/NIDAP-Community/packages/container/omix-r-statistics/1172700304) independently maps the version tag to the recorded digest. |
 | Code Ocean environment identity | **Pending** — no immutable environment-release identifier is recorded. |
-| Capsule run | Canonical-1.1.2/interface-3 named-parameter Code Ocean run **Pending**; GitHub or local checks are not platform validation. |
+| Capsule run | On 2026-12-09, raw-count run `6852168` completed on workflow-derived input, Harmony run `6852231` and SCT run `6852340` completed on mode-specific fixtures, all against the synchronized adapter candidate. The raw-count log contains 36 repeated warnings about ignored density-plot `xlim`/`xlab` arguments. After release, the existing Marlene Abraxane workflow DEG node was upgraded to 8.0 and completed using its connected filter result; a separate blank-workflow handoff test remains **Pending**. |
 | Syncweaver mapping | `.syncweaver-lock.json` **Pending** under [OMIX issue #44](https://github.com/NIDAP-Community/OMIX/issues/44). This pull request records the interim Harbor mapping and hashes. |
 
 The public image identity above is also recorded in the canonical
